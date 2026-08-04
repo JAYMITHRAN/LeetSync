@@ -164,7 +164,7 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0F172A] text-[#F8FAFC] overflow-hidden font-sans">
+    <div className="h-screen w-screen flex flex-col bg-[#07070A] text-[#FFFFFF] overflow-hidden font-sans">
       {/* Top Navigation */}
       <Navbar
         settings={settings}
@@ -189,8 +189,7 @@ export function App() {
         <main className="flex-1 flex flex-col overflow-hidden relative">
           {showEmptyState ? (
             <EmptyStateView 
-              onNavigate={setActiveTab} 
-              onSimulateSolve={handleSimulateNewAccept} 
+              onSimulateNewAccept={handleSimulateNewAccept} 
             />
           ) : (
             <>
@@ -247,14 +246,16 @@ export function App() {
               )}
 
               {activeTab === 'ai-insights' && (
-                <AIInsightsView problems={problems} />
+                <AIInsightsView 
+                  problems={problems} 
+                  onSelectProblem={handleSelectProblem}
+                />
               )}
 
               {activeTab === 'settings' && (
                 <SettingsView
                   settings={settings}
-                  onUpdateSettings={handleUpdateSettings}
-                  onShowToast={addToast}
+                  onSaveSettings={handleUpdateSettings}
                 />
               )}
             </>

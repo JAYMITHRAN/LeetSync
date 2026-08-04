@@ -1,73 +1,85 @@
-import React from 'react';
-import { Globe, Sparkles, ArrowRight, ShieldCheck, GitBranch } from 'lucide-react';
-import type { ActiveTab } from '../types';
+import { RefreshCw, Sparkles, Layers, ArrowRight, Code2 } from 'lucide-react';
 
 interface EmptyStateViewProps {
-  onNavigate: (tab: ActiveTab) => void;
-  onSimulateSolve: () => void;
+  onSimulateNewAccept: () => void;
 }
 
-export const EmptyStateView: React.FC<EmptyStateViewProps> = ({ onNavigate, onSimulateSolve }) => {
+export const EmptyStateView: React.FC<EmptyStateViewProps> = ({
+  onSimulateNewAccept,
+}) => {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#0F172A] text-center select-none overflow-y-auto">
-      <div className="max-w-md w-full space-y-6">
-        {/* Modern Custom Vector Illustration */}
-        <div className="relative mx-auto w-32 h-32 flex items-center justify-center">
-          <div className="absolute inset-0 bg-blue-500/10 rounded-full blur-2xl animate-pulse" />
-          <div className="relative w-24 h-24 rounded-2xl bg-gradient-to-b from-[#1E293B] to-[#111827] border border-[#334155] flex items-center justify-center shadow-2xl">
-            <div className="relative">
-              <GitBranch className="w-10 h-10 text-slate-400" />
-              <div className="absolute -bottom-1 -right-1 bg-blue-600 rounded-full p-1 border-2 border-[#1E293B]">
-                <Globe className="w-4 h-4 text-white" />
-              </div>
-            </div>
+    <div className="flex-1 p-6 flex flex-col items-center justify-center bg-[#07070A] select-none text-white overflow-y-auto">
+      <div className="max-w-md w-full text-center space-y-6 bg-[#12121A] border border-purple-500/30 p-8 rounded-2xl shadow-2xl relative overflow-hidden">
+        {/* Top Glow Decorator */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-red-500 via-purple-500 to-red-500 glow-purple" />
+
+        {/* Hero Vector Icon Container */}
+        <div className="relative mx-auto w-20 h-20 rounded-2xl bg-gradient-to-tr from-purple-950 via-[#18122B] to-red-950/80 border border-purple-500/40 flex items-center justify-center shadow-xl glow-purple">
+          <Code2 className="w-10 h-10 text-purple-400" />
+          <div className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-red-500 text-white shadow-md">
+            <RefreshCw className="w-3.5 h-3.5 spin-sync" />
           </div>
         </div>
 
-        {/* Text Details */}
         <div className="space-y-2">
-          <h2 className="text-xl font-bold text-white tracking-tight">
-            No accepted solutions yet.
+          <h2 className="text-xl font-black text-white tracking-tight">
+            Waiting for Accepted Submissions
           </h2>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            Connect your browser extension or submit solutions on LeetCode. LeetSync will automatically detect accepted code and push to your GitHub repository.
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Your LeetSync Chrome extension daemon is active on <code className="text-purple-300 font-mono">ws://localhost:9422</code>.
+            Solve any problem on LeetCode to auto-sync!
           </p>
         </div>
 
-        {/* Features Checklist */}
-        <div className="bg-[#1E293B]/60 border border-[#334155] rounded-xl p-4 text-left space-y-2.5">
-          <div className="flex items-center space-x-2.5 text-xs text-slate-300">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Automatic detection on LeetCode submission success</span>
+        {/* Step Guide */}
+        <div className="bg-[#07070A] border border-purple-500/30 rounded-xl p-4 text-left space-y-2.5 text-xs">
+          <span className="text-[10px] uppercase font-bold text-red-400 block tracking-wider">
+            Quick Onboarding Guide
+          </span>
+
+          <div className="flex items-start space-x-2.5">
+            <span className="w-4 h-4 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-mono font-bold flex items-center justify-center shrink-0 mt-0.5 border border-purple-500/40">
+              1
+            </span>
+            <span className="text-zinc-300 text-[11px]">
+              Open any problem on <strong className="text-white">LeetCode.com</strong>
+            </span>
           </div>
-          <div className="flex items-center space-x-2.5 text-xs text-slate-300">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Generates GitHub-ready Markdown READMEs instantly</span>
+
+          <div className="flex items-start space-x-2.5">
+            <span className="w-4 h-4 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-mono font-bold flex items-center justify-center shrink-0 mt-0.5 border border-purple-500/40">
+              2
+            </span>
+            <span className="text-zinc-300 text-[11px]">
+              Submit your code & pass all test cases (<strong className="text-purple-300">Accepted</strong>)
+            </span>
           </div>
-          <div className="flex items-center space-x-2.5 text-xs text-slate-300">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Auto-computes asymptotic time & space complexities</span>
+
+          <div className="flex items-start space-x-2.5">
+            <span className="w-4 h-4 rounded-full bg-red-500/20 text-red-300 text-[10px] font-mono font-bold flex items-center justify-center shrink-0 mt-0.5 border border-red-500/40">
+              3
+            </span>
+            <span className="text-zinc-300 text-[11px]">
+              LeetSync automatically pushes formatted code + AST README to GitHub!
+            </span>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col space-y-2.5 pt-2">
+        {/* Actions */}
+        <div className="pt-2 space-y-2">
           <button
-            onClick={() => onNavigate('settings')}
-            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs flex items-center justify-center space-x-2 shadow-lg shadow-blue-500/20 transition-all active:scale-95"
+            onClick={onSimulateNewAccept}
+            className="w-full py-3 px-4 rounded-xl gradient-btn text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all active:scale-95 shadow-xl"
           >
-            <Globe className="w-4 h-4" />
-            <span>Connect Browser Extension</span>
-            <ArrowRight className="w-3.5 h-3.5 ml-1" />
+            <Sparkles className="w-4 h-4 text-white" />
+            <span>Simulate Accepted Submission (+1)</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
 
-          <button
-            onClick={onSimulateSolve}
-            className="w-full py-2 px-4 rounded-xl bg-[#1E293B] hover:bg-[#334155] border border-[#334155] text-slate-300 hover:text-white font-medium text-xs flex items-center justify-center space-x-2 transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Simulate Receiving Solution (Demo)</span>
-          </button>
+          <div className="flex items-center justify-center space-x-1.5 text-[10px] text-zinc-500 font-mono pt-1">
+            <Layers className="w-3 h-3 text-purple-400" />
+            <span>LeetSync Desktop Core • Ready</span>
+          </div>
         </div>
       </div>
     </div>
