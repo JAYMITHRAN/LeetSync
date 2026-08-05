@@ -32,7 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Sync Queue',
       icon: RefreshCw,
       badge: queueCount > 0 ? queueCount : undefined,
-      badgeColor: 'bg-red-500/20 text-red-300 border border-red-500/40 font-bold'
+      badgeColor: 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold glow-rose'
     },
     {
       id: 'repository' as ActiveTab,
@@ -54,7 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'AI Insights',
       icon: Sparkles,
       badge: 'NEW',
-      badgeColor: 'bg-purple-500/20 text-purple-300 border border-purple-500/40 font-black'
+      badgeColor: 'bg-indigo-500/20 text-cyan-300 border border-cyan-500/40 font-black glow-cyan'
     },
     {
       id: 'settings' as ActiveTab,
@@ -64,9 +64,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="w-56 bg-[#0C0C12] border-r border-[#261A36] flex flex-col justify-between p-3 shrink-0 select-none z-20">
+    <aside className="w-56 glass-sidebar flex flex-col justify-between p-3 shrink-0 select-none z-20">
       <div className="space-y-1">
-        <div className="px-3 py-2 text-[10px] uppercase font-bold tracking-widest text-zinc-500">
+        <div className="px-3 py-2 text-[10px] uppercase font-bold tracking-widest text-slate-400">
           Navigation
         </div>
 
@@ -78,15 +78,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-150 group ${
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 group ${
                 isActive
-                  ? 'bg-gradient-to-r from-purple-950/80 via-[#18122B] to-red-950/40 text-white border border-purple-500/50 font-bold shadow-lg shadow-purple-500/10'
-                  : 'text-zinc-400 hover:text-white hover:bg-[#14141F] border border-transparent'
+                  ? 'bg-gradient-to-r from-indigo-600/30 via-cyan-500/15 to-transparent text-white border border-cyan-500/40 font-bold shadow-lg shadow-cyan-500/10 backdrop-blur-md'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.06] border border-transparent'
               }`}
             >
               <div className="flex items-center space-x-3">
                 <Icon className={`w-4 h-4 transition-colors ${
-                  isActive ? 'text-purple-400' : 'text-zinc-500 group-hover:text-red-400'
+                  isActive ? 'text-cyan-400 glow-cyan' : 'text-slate-400 group-hover:text-cyan-300'
                 }`} />
                 <span>{item.label}</span>
               </div>
@@ -102,26 +102,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Service Status */}
-      <div className="pt-3 border-t border-[#261A36]">
-        <div className="bg-[#12121A] border border-purple-500/30 rounded-xl p-3 space-y-2">
+      <div className="pt-3 border-t border-white/10">
+        <div className="bg-slate-900/50 backdrop-blur-md border border-white/10 rounded-2xl p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Cpu className="w-3.5 h-3.5 text-purple-400" />
+              <Cpu className="w-3.5 h-3.5 text-cyan-400" />
               <span className="text-xs font-bold text-white">Daemon Core</span>
             </div>
             <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
           </div>
 
-          <div className="flex justify-between text-[10px] text-zinc-400 font-mono">
+          <div className="flex justify-between text-[10px] text-slate-400 font-mono">
             <span>PID: 9422</span>
-            <span className="text-red-400 font-bold">Active</span>
+            <span className="text-emerald-400 font-bold">Active</span>
           </div>
 
-          <div className="w-full bg-[#07070A] rounded-full h-1 overflow-hidden">
-            <div className="bg-gradient-to-r from-red-500 to-purple-500 h-full w-full"></div>
+          <div className="w-full bg-slate-950/80 rounded-full h-1 overflow-hidden border border-white/5">
+            <div className="bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500 h-full w-full"></div>
           </div>
         </div>
       </div>

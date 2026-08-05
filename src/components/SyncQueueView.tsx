@@ -32,11 +32,11 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
   const getDifficultyBadge = (difficulty: Difficulty) => {
     switch (difficulty) {
       case 'Easy':
-        return 'bg-purple-500/20 text-purple-300 border-purple-500/40';
+        return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 glow-emerald';
       case 'Medium':
-        return 'bg-red-500/20 text-red-300 border-red-500/40';
+        return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
       case 'Hard':
-        return 'bg-rose-600/30 text-rose-300 border-rose-500/60 font-bold';
+        return 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-bold glow-rose';
     }
   };
 
@@ -44,15 +44,15 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
   const failedCount = queue.filter(q => q.status === 'failed').length;
 
   return (
-    <div className="flex-1 p-6 space-y-6 overflow-y-auto bg-[#07070A] select-none text-white">
+    <div className="flex-1 p-6 space-y-6 overflow-y-auto select-none text-slate-100 relative z-10">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[#261A36] pb-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-white/10 pb-4">
         <div>
           <h1 className="text-xl font-black text-white flex items-center space-x-2">
-            <RefreshCw className={`w-5 h-5 text-red-400 ${isSyncing ? 'spin-sync' : ''}`} />
+            <RefreshCw className={`w-5 h-5 text-cyan-400 ${isSyncing ? 'spin-sync' : ''}`} />
             <span>Synchronization Queue</span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <p className="text-xs text-slate-400 mt-0.5">
             Asynchronous background status tracking for pending or failed GitHub pushes
           </p>
         </div>
@@ -60,16 +60,16 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
         <div className="flex items-center space-x-2">
           <button
             onClick={onSimulateNewAccept}
-            className="px-3 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-xs font-bold text-purple-300 flex items-center space-x-1.5 transition-colors"
+            className="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs font-bold text-cyan-300 flex items-center space-x-1.5 transition-colors glow-cyan"
           >
-            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
             <span>Simulate Solution (+1)</span>
           </button>
 
           <button
             onClick={onSyncAll}
             disabled={isSyncing || queue.length === 0}
-            className="px-4 py-1.5 rounded-lg gradient-btn disabled:opacity-50 text-white font-bold text-xs flex items-center space-x-1.5 transition-all active:scale-95"
+            className="px-4 py-1.5 rounded-xl gradient-btn disabled:opacity-50 text-white font-bold text-xs flex items-center space-x-1.5 transition-all active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>{isSyncing ? 'Processing Queue...' : 'Sync All Queue'}</span>
@@ -78,7 +78,7 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
           {queue.length > 0 && (
             <button
               onClick={onClearQueue}
-              className="px-3 py-1.5 rounded-lg bg-[#12121A] hover:bg-red-500/20 border border-purple-500/30 text-xs font-bold text-zinc-400 hover:text-red-400 transition-colors"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-900/50 hover:bg-rose-500/20 border border-white/10 text-xs font-bold text-slate-400 hover:text-rose-400 transition-colors backdrop-blur-md"
             >
               Clear All
             </button>
@@ -88,51 +88,51 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
 
       {/* KPI Stats Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#12121A] border border-purple-500/30 rounded-xl p-4 flex items-center justify-between shadow-lg">
+        <div className="glass-panel rounded-2xl p-4 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold text-zinc-400">Total Queued</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400">Total Queued</span>
             <div className="text-2xl font-black text-white font-mono">{queue.length}</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-purple-500/20 text-purple-400">
+          <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
             <Layers className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-[#12121A] border border-purple-500/30 rounded-xl p-4 flex items-center justify-between shadow-lg">
+        <div className="glass-panel rounded-2xl p-4 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold text-purple-400">Pending Sync</span>
-            <div className="text-2xl font-black text-purple-300 font-mono">{pendingCount}</div>
+            <span className="text-[10px] uppercase font-bold text-cyan-400">Pending Sync</span>
+            <div className="text-2xl font-black text-cyan-300 font-mono glow-cyan">{pendingCount}</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-purple-500/20 text-purple-300">
+          <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
             <Clock className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-[#12121A] border border-red-500/30 rounded-xl p-4 flex items-center justify-between shadow-lg">
+        <div className="glass-panel rounded-2xl p-4 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold text-red-400">Failed Retries</span>
-            <div className="text-2xl font-black text-red-400 font-mono">{failedCount}</div>
+            <span className="text-[10px] uppercase font-bold text-rose-400">Failed Retries</span>
+            <div className="text-2xl font-black text-rose-400 font-mono glow-rose">{failedCount}</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-red-500/20 text-red-400">
+          <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
             <AlertCircle className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* Queue Table */}
-      <div className="bg-[#12121A] border border-purple-500/30 rounded-xl p-5 space-y-4 shadow-lg">
+      <div className="glass-panel rounded-2xl p-5 space-y-4">
         <h3 className="text-sm font-bold text-white flex items-center justify-between">
           <span>Queued Payloads for GitHub Repository</span>
-          <span className="text-xs font-mono text-zinc-400">
-            Target Branch: <code className="text-red-400 font-bold">main</code>
+          <span className="text-xs font-mono text-slate-400">
+            Target Branch: <code className="text-cyan-400 font-bold">main</code>
           </span>
         </h3>
 
         {queue.length === 0 ? (
-          <div className="py-12 text-center space-y-3 bg-[#07070A] rounded-xl border border-purple-500/30">
-            <CheckCircle2 className="w-10 h-10 text-purple-400 mx-auto opacity-80 glow-purple" />
+          <div className="py-12 text-center space-y-3 bg-slate-950/70 rounded-xl border border-white/10">
+            <CheckCircle2 className="w-10 h-10 text-cyan-400 mx-auto opacity-80 glow-cyan" />
             <h4 className="text-sm font-bold text-white">Queue is completely empty!</h4>
-            <p className="text-xs text-zinc-400 max-w-sm mx-auto">
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">
               All accepted submissions have been pushed to GitHub. Click 'Simulate Solution' to test queueing.
             </p>
           </div>
@@ -140,7 +140,7 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-purple-900/40 text-zinc-400 font-mono">
+                <tr className="border-b border-white/10 text-slate-400 font-mono">
                   <th className="py-2.5 px-3 font-medium">Problem</th>
                   <th className="py-2.5 px-3 font-medium">Difficulty</th>
                   <th className="py-2.5 px-3 font-medium">Language</th>
@@ -149,49 +149,49 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
                   <th className="py-2.5 px-3 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-purple-950/50">
+              <tbody className="divide-y divide-white/5">
                 {queue.map((item) => (
-                  <tr key={item.id} className="hover:bg-purple-950/30 transition-colors group">
+                  <tr key={item.id} className="hover:bg-white/[0.04] transition-colors group">
                     <td className="py-3 px-3">
                       <div className="flex items-center space-x-2">
-                        <span className="font-mono text-zinc-500">#{item.problemId}</span>
-                        <span className="font-bold text-white group-hover:text-purple-400 transition-colors">
+                        <span className="font-mono text-slate-500">#{item.problemId}</span>
+                        <span className="font-bold text-white group-hover:text-cyan-300 transition-colors">
                           {item.problemTitle}
                         </span>
                       </div>
                     </td>
 
                     <td className="py-3 px-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getDifficultyBadge(item.difficulty)}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getDifficultyBadge(item.difficulty)}`}>
                         {item.difficulty}
                       </span>
                     </td>
 
                     <td className="py-3 px-3">
-                      <span className="font-mono text-zinc-200 uppercase bg-[#07070A] px-2 py-0.5 rounded border border-purple-900/50">
+                      <span className="font-mono text-slate-200 uppercase bg-slate-950/70 px-2 py-0.5 rounded-lg border border-white/10">
                         {item.language}
                       </span>
                     </td>
 
-                    <td className="py-3 px-3 text-zinc-400 font-mono">
+                    <td className="py-3 px-3 text-slate-400 font-mono">
                       {item.timestamp}
                     </td>
 
                     <td className="py-3 px-3">
                       {item.status === 'pending' && (
-                        <span className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded text-[11px] bg-purple-500/20 text-purple-300 border border-purple-500/40 font-mono font-bold">
-                          <Clock className="w-3 h-3 text-purple-400" />
+                        <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono font-bold glow-cyan">
+                          <Clock className="w-3 h-3 text-cyan-400" />
                           <span>Pending</span>
                         </span>
                       )}
                       {item.status === 'syncing' && (
-                        <span className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded text-[11px] bg-red-500/20 text-red-300 border border-red-500/40 font-mono font-bold">
-                          <RefreshCw className="w-3 h-3 text-red-400 spin-sync" />
+                        <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-mono font-bold glow-indigo">
+                          <RefreshCw className="w-3 h-3 text-indigo-400 spin-sync" />
                           <span>Syncing...</span>
                         </span>
                       )}
                       {item.status === 'failed' && (
-                        <span className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded text-[11px] bg-rose-600/30 text-rose-300 border border-rose-500/50 font-mono font-bold">
+                        <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-mono font-bold glow-rose">
                           <AlertCircle className="w-3 h-3 text-rose-400" />
                           <span>Failed ({item.error || 'Network'})</span>
                         </span>
@@ -199,17 +199,17 @@ export const SyncQueueView: React.FC<SyncQueueViewProps> = ({
                     </td>
 
                     <td className="py-3 px-3 text-right">
-                      <div className="flex items-center justify-end space-x-1">
+                      <div className="flex items-center justify-end space-x-1.5">
                         <button
                           onClick={() => onRetry(item.id)}
-                          className="p-1.5 rounded bg-[#1C1C28] hover:bg-purple-600 text-white transition-colors"
+                          className="p-2 rounded-xl bg-slate-900/60 hover:bg-cyan-600 text-white transition-colors border border-white/10"
                           title="Retry Sync"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => onDelete(item.id)}
-                          className="p-1.5 rounded bg-[#1C1C28] hover:bg-red-600 text-white transition-colors"
+                          className="p-2 rounded-xl bg-slate-900/60 hover:bg-rose-600 text-white transition-colors border border-white/10"
                           title="Delete from Queue"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
