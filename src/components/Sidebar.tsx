@@ -4,7 +4,6 @@ import {
   GitBranch, 
   Code2, 
   BarChart3, 
-  Sparkles, 
   Settings, 
   Cpu
 } from 'lucide-react';
@@ -48,13 +47,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'statistics' as ActiveTab,
       label: 'Statistics',
       icon: BarChart3,
-    },
-    {
-      id: 'ai-insights' as ActiveTab,
-      label: 'AI Insights',
-      icon: Sparkles,
-      badge: 'NEW',
-      badgeColor: 'bg-indigo-500/20 text-cyan-300 border border-cyan-500/40 font-black glow-cyan'
     },
     {
       id: 'settings' as ActiveTab,

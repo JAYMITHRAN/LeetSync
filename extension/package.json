@@ -1,0 +1,25 @@
+{
+  "name": "leetsync-chrome-extension",
+  "version": "1.0.0",
+  "description": "Chrome Extension Manifest V3 for LeetCode GitHub synchronization",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --config vite.content.config.ts && vite build --config vite.background.config.ts && vite build --config vite.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --ext .ts",
+    "format": "prettier --write \"src/**/*.ts\""
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.308",
+    "@types/jsdom": "^28.0.3",
+    "@types/node": "^22.13.4",
+    "@typescript-eslint/eslint-plugin": "^8.24.0",
+    "@typescript-eslint/parser": "^8.24.0",
+    "eslint": "^9.20.1",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.5.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# LeetSync extracted payloads & extension build output
+saved-payloads/
+LeetSync-Payloads/
+leetsync-extension/
+

@@ -16,10 +16,14 @@ export const SolutionsListView: React.FC<SolutionsListViewProps> = ({
   const [languageFilter, setLanguageFilter] = useState<string>('all');
 
   const filteredProblems = problems.filter((problem) => {
+    const title = problem?.title || '';
+    const tags = Array.isArray(problem?.tags) ? problem.tags : [];
+    const sq = searchQuery ? searchQuery.toLowerCase() : '';
+
     const matchesSearch = 
-      problem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      problem.id.toString().includes(searchQuery) ||
-      problem.tags.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()));
+      title.toLowerCase().includes(sq) ||
+      (problem?.id !== undefined ? problem.id.toString().includes(sq) : false) ||
+      tags.some(t => (t || '').toLowerCase().includes(sq));
 
     const matchesDifficulty = difficultyFilter === 'all' || problem.difficulty === difficultyFilter;
     const matchesLanguage = languageFilter === 'all' || problem.language === languageFilter;

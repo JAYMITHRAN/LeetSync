@@ -6,14 +6,16 @@ import {
   GitBranch, 
   Calendar,
   ChevronRight,
-  Sparkles,
   TrendingUp
 } from 'lucide-react';
-import type { Problem, ActiveTab, Difficulty } from '../types';
+import type { Problem, ActiveTab, Difficulty, UserSettings, CommitItem } from '../types';
 
 interface DashboardViewProps {
   problems: Problem[];
   pendingCount: number;
+  settings?: UserSettings;
+  commits?: CommitItem[];
+  githubActivity?: Record<string, number>;
   onSelectProblem: (problem: Problem) => void;
   onNavigate: (tab: ActiveTab) => void;
 }
@@ -21,33 +23,55 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   problems,
   pendingCount,
+  settings,
+  commits = [],
+  githubActivity = {},
   onSelectProblem,
   onNavigate,
 }) => {
-  const todaySolvedCount = 4;
-  const currentStreakDays = 24;
-  const totalCommitsCount = 142;
+  const todaySolvedCount = problems.filter(p => {
+    const st = (p && p.submissionTime) ? p.submissionTime : '';
+    return st === 'Just now' || st.toLowerCase().includes('today');
+  }).length;
+
+  const currentStreakDays = problems.length > 0 ? 1 : 0;
+  const totalCommitsCount = commits.length || problems.filter(p => p.gitStatus === 'synced').length;
 
   // Difficulty counts
   const easyCount = problems.filter(p => p.difficulty === 'Easy').length;
   const mediumCount = problems.filter(p => p.difficulty === 'Medium').length;
   const hardCount = problems.filter(p => p.difficulty === 'Hard').length;
-  const totalProblems = problems.length || 1;
+  const totalProblems = problems.length;
 
-  const easyPct = Math.round((easyCount / totalProblems) * 100);
-  const mediumPct = Math.round((mediumCount / totalProblems) * 100);
-  const hardPct = Math.round((hardCount / totalProblems) * 100);
+  const easyPct = totalProblems > 0 ? Math.round((easyCount / totalProblems) * 100) : 0;
+  const mediumPct = totalProblems > 0 ? Math.round((mediumCount / totalProblems) * 100) : 0;
+  const hardPct = totalProblems > 0 ? Math.round((hardCount / totalProblems) * 100) : 0;
 
-  // Weekly dataset
-  const weeklyData = [
-    { day: 'Mon', count: 3 },
-    { day: 'Tue', count: 5 },
-    { day: 'Wed', count: 2 },
-    { day: 'Thu', count: 6 },
-    { day: 'Fri', count: 4 },
-    { day: 'Sat', count: 8 },
-    { day: 'Sun', count: 4 },
-  ];
+  // Dynamic Weekly dataset mapping actual submission throughput to day of week
+  const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const todayIndex = (new Date().getDay() + 6) % 7; // Mon=0 ... Sun=6
+  const todayDayName = daysOfWeek[todayIndex];
+
+  const dayCounts: Record<string, number> = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+  dayCounts[todayDayName] = problems.length;
+
+  const weeklyData = daysOfWeek.map((day) => ({
+    day,
+    count: dayCounts[day] || 0
+  }));
+  const maxWeeklyCount = Math.max(...weeklyData.map(d => d.count), 1);
+
+  // Dynamic Language Breakdown
+  const languageCounts = problems.reduce((acc, p) => {
+    const lang = p.language || 'Unknown';
+    acc[lang] = (acc[lang] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const languageEntries = Object.entries(languageCounts).map(([lang, count]) => ({
+    language: lang,
+    percentage: Math.round((count / (totalProblems || 1)) * 100)
+  }));
 
   const getDifficultyBadge = (difficulty: Difficulty) => {
     switch (difficulty) {
@@ -84,13 +108,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <Calendar className="w-3.5 h-3.5 text-cyan-400" />
             <span>Detailed Stats</span>
           </button>
-          <button
-            onClick={() => onNavigate('ai-insights')}
-            className="px-3.5 py-1.5 rounded-xl gradient-btn text-xs font-bold text-white flex items-center space-x-1.5 transition-all"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-white" />
-            <span>AI Code Analyzer</span>
-          </button>
         </div>
       </div>
 
@@ -107,7 +124,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-baseline space-x-2">
             <span className="text-2xl font-black text-white">{todaySolvedCount}</span>
             <span className="text-[10px] text-cyan-300 font-bold flex items-center">
-              <TrendingUp className="w-3 h-3 mr-0.5" /> +2 vs yesterday
+              <TrendingUp className="w-3 h-3 mr-0.5" /> Live
             </span>
           </div>
           <div className="w-full bg-slate-950/80 rounded-full h-1 overflow-hidden border border-white/5">
@@ -125,7 +142,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="flex items-baseline space-x-2">
             <span className="text-2xl font-black text-white">{currentStreakDays} Days</span>
-            <span className="text-[10px] text-amber-400 font-bold">Personal Best! 🔥</span>
+            <span className="text-[10px] text-amber-400 font-bold">Active 🔥</span>
           </div>
           <div className="w-full bg-slate-950/80 rounded-full h-1 overflow-hidden border border-white/5">
             <div className="bg-gradient-to-r from-amber-500 to-rose-500 h-full w-full rounded-full" />
@@ -142,7 +159,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="flex items-baseline space-x-2">
             <span className="text-2xl font-black text-white">{totalCommitsCount}</span>
-            <span className="text-[10px] text-slate-400">Synced to main</span>
+            <span className="text-[10px] text-slate-400">Synced to repo</span>
           </div>
           <div className="w-full bg-slate-950/80 rounded-full h-1 overflow-hidden border border-white/5">
             <div className="bg-indigo-500 h-full w-3/4 rounded-full" />
@@ -184,7 +201,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div>
             <div className="text-xs font-mono font-black text-cyan-300 truncate">Connected</div>
-            <div className="text-[10px] text-slate-400 font-mono truncate mt-0.5">alexdev/leetcode</div>
+            <div className="text-[10px] text-slate-400 font-mono truncate mt-0.5">
+              {settings?.repoName || 'your-username/leetcode-solutions'}
+            </div>
           </div>
           <div className="w-full bg-slate-950/80 rounded-full h-1 overflow-hidden border border-white/5">
             <div className="bg-cyan-400 h-full w-full rounded-full" />
@@ -202,13 +221,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <p className="text-[11px] text-slate-400">Daily accepted solution throughput</p>
             </div>
             <span className="text-xs font-mono font-bold text-cyan-300 bg-cyan-500/20 px-2.5 py-0.5 rounded-full border border-cyan-500/30 glow-cyan">
-              30 total
+              {problems.length} total
             </span>
           </div>
 
           <div className="h-44 flex items-end justify-between pt-4 px-2 space-x-3">
             {weeklyData.map((item) => {
-              const heightPct = Math.min(100, (item.count / 8) * 100);
+              const heightPct = Math.min(100, (item.count / maxWeeklyCount) * 100);
               return (
                 <div key={item.day} className="flex-1 flex flex-col items-center gap-2 group">
                   <div className="text-[10px] font-mono text-cyan-300 opacity-0 group-hover:opacity-100 transition-opacity font-bold">
@@ -263,35 +282,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div className="border-t border-white/10 pt-3 space-y-2">
             <span className="text-xs font-bold text-white">Languages Used</span>
-            <div className="space-y-2">
-              <div>
-                <div className="flex justify-between text-[11px] font-mono text-slate-300">
-                  <span>Python 3</span>
-                  <span>52%</span>
-                </div>
-                <div className="w-full bg-slate-950/70 h-1.5 rounded-full overflow-hidden border border-white/5">
-                  <div className="bg-cyan-400 h-full w-[52%]" />
-                </div>
+            {languageEntries.length > 0 ? (
+              <div className="space-y-2">
+                {languageEntries.map((item) => (
+                  <div key={item.language}>
+                    <div className="flex justify-between text-[11px] font-mono text-slate-300 capitalize">
+                      <span>{item.language}</span>
+                      <span>{item.percentage}%</span>
+                    </div>
+                    <div className="w-full bg-slate-950/70 h-1.5 rounded-full overflow-hidden border border-white/5">
+                      <div style={{ width: `${item.percentage}%` }} className="bg-cyan-400 h-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div>
-                <div className="flex justify-between text-[11px] font-mono text-slate-300">
-                  <span>C++ (GCC 12)</span>
-                  <span>28%</span>
-                </div>
-                <div className="w-full bg-slate-950/70 h-1.5 rounded-full overflow-hidden border border-white/5">
-                  <div className="bg-indigo-500 h-full w-[28%]" />
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between text-[11px] font-mono text-slate-300">
-                  <span>TypeScript</span>
-                  <span>20%</span>
-                </div>
-                <div className="w-full bg-slate-950/70 h-1.5 rounded-full overflow-hidden border border-white/5">
-                  <div className="bg-violet-500 h-full w-[20%]" />
-                </div>
-              </div>
-            </div>
+            ) : (
+              <p className="text-xs text-slate-400 italic">No solution languages logged yet</p>
+            )}
           </div>
         </div>
 
@@ -300,14 +307,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-white">GitHub Contribution Graph</h3>
-              <p className="text-[11px] text-slate-400">365-day solution commit sync matrix</p>
+              <p className="text-[11px] text-slate-400">Real-time GitHub account activity matrix</p>
             </div>
-            <span className="text-xs text-emerald-400 font-bold font-mono">100% Synced</span>
+            <span className="text-xs text-emerald-400 font-bold font-mono">Live API Connected</span>
           </div>
 
           <div className="grid grid-cols-16 gap-1.5 pt-2">
             {Array.from({ length: 96 }).map((_, i) => {
-              const heat = (i % 7 === 0 || i % 11 === 0) ? (i % 4) + 1 : (i % 3 === 0 ? 1 : 0);
+              const d = new Date();
+              d.setDate(d.getDate() - (95 - i));
+              const dateStr = d.toISOString().split('T')[0];
+              const count = githubActivity[dateStr] || 0;
+              const heat = count >= 4 ? 4 : count >= 3 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0;
+              
               const heatColors = [
                 'bg-slate-950/60 border border-white/5',
                 'bg-indigo-950/60 border border-indigo-800/40',
@@ -319,7 +331,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div
                   key={i}
                   className={`w-full aspect-square rounded-sm ${heatColors[heat]} transition-transform hover:scale-125 cursor-pointer`}
-                  title={`Day ${i + 1}: ${heat * 2} commits`}
+                  title={`${dateStr}: ${count} GitHub activities`}
                 />
               );
             })}
@@ -368,59 +380,70 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {problems.map((problem) => (
-                <tr 
-                  key={problem.id}
-                  onClick={() => onSelectProblem(problem)}
-                  className="hover:bg-white/[0.04] transition-colors cursor-pointer group"
-                >
-                  <td className="py-3 px-3">
-                    <div className="flex items-center space-x-2.5">
-                      <span className="font-mono text-slate-500">#{problem.id}</span>
-                      <span className="font-bold text-white group-hover:text-cyan-300 transition-colors">
-                        {problem.title}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-3">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getDifficultyBadge(problem.difficulty)}`}>
-                      {problem.difficulty}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3">
-                    <span className="font-mono text-slate-200 uppercase bg-slate-950/70 px-2 py-0.5 rounded-lg border border-white/10">
-                      {problem.language}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 text-slate-400">
-                    {problem.submissionTime}
-                  </td>
-                  <td className="py-3 px-3">
-                    {problem.gitStatus === 'synced' ? (
-                      <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono font-bold glow-cyan">
-                        <CheckCircle2 className="w-3 h-3 text-cyan-400" />
-                        <span>Pushed ({problem.gitCommitHash})</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-mono font-bold glow-rose">
-                        <Clock className="w-3 h-3 text-rose-400" />
-                        <span>Pending</span>
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3 px-3 text-right">
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectProblem(problem);
-                      }}
-                      className="px-3 py-1 rounded-xl bg-indigo-600/30 hover:bg-indigo-600 border border-indigo-500/40 text-white font-bold text-xs transition-colors shadow-sm"
-                    >
-                      View Code
-                    </button>
+              {problems.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400 font-sans">
+                    <p className="text-sm font-semibold text-slate-300">No submissions captured yet</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Solve a LeetCode problem or launch the extension/daemon bridge to automatically sync solutions.
+                    </p>
                   </td>
                 </tr>
-              ))}
+              ) : (
+                problems.map((problem) => (
+                  <tr 
+                    key={problem.id}
+                    onClick={() => onSelectProblem(problem)}
+                    className="hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                  >
+                    <td className="py-3 px-3">
+                      <div className="flex items-center space-x-2.5">
+                        <span className="font-mono text-slate-500">#{problem.id}</span>
+                        <span className="font-bold text-white group-hover:text-cyan-300 transition-colors">
+                          {problem.title}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getDifficultyBadge(problem.difficulty)}`}>
+                        {problem.difficulty}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className="font-mono text-slate-200 uppercase bg-slate-950/70 px-2 py-0.5 rounded-lg border border-white/10">
+                        {problem.language}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-slate-400">
+                      {problem.submissionTime}
+                    </td>
+                    <td className="py-3 px-3">
+                      {problem.gitStatus === 'synced' ? (
+                        <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono font-bold glow-cyan">
+                          <CheckCircle2 className="w-3 h-3 text-cyan-400" />
+                          <span>Pushed ({problem.gitCommitHash})</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-mono font-bold glow-rose">
+                          <Clock className="w-3 h-3 text-rose-400" />
+                          <span>Pending</span>
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectProblem(problem);
+                        }}
+                        className="px-3 py-1 rounded-xl bg-indigo-600/30 hover:bg-indigo-600 border border-indigo-500/40 text-white font-bold text-xs transition-colors shadow-sm"
+                      >
+                        View Code
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

@@ -48,7 +48,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   };
 
   const handleCopyPath = () => {
-    navigator.clipboard.writeText(settings.localPath);
+    navigator.clipboard.writeText(`https://github.com/${settings.repoName}`);
     setCopiedPath(true);
     setTimeout(() => setCopiedPath(false), 2000);
   };
@@ -145,10 +145,10 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           </div>
 
           <div className="glass-panel p-3.5 rounded-xl space-y-1">
-            <span className="text-[10px] text-slate-400 font-bold uppercase">Local Path</span>
+            <span className="text-[10px] text-slate-400 font-bold uppercase">Repository URL</span>
             <div className="font-mono text-slate-300 truncate flex items-center justify-between">
-              <span className="truncate">{settings.localPath}</span>
-              <button onClick={handleCopyPath} className="text-slate-400 hover:text-white ml-2">
+              <span className="truncate">https://github.com/{settings.repoName}</span>
+              <button onClick={handleCopyPath} className="text-slate-400 hover:text-white ml-2" title="Copy URL">
                 {copiedPath ? <Check className="w-3.5 h-3.5 text-cyan-400" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>

@@ -6,7 +6,6 @@ import {
   CheckCircle2, 
   Save, 
   RotateCcw,
-  Sparkles,
   ShieldCheck
 } from 'lucide-react';
 import type { UserSettings } from '../types';
@@ -135,41 +134,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
-        {/* Section 2: Extension Daemon & Local Path */}
+        {/* Section 2: Extension Daemon */}
         <div className="glass-panel rounded-2xl p-5 space-y-4">
           <div className="flex items-center space-x-2 border-b border-white/10 pb-3">
             <Globe className="w-4 h-4 text-indigo-400" />
             <h3 className="text-sm font-bold text-white">Local Daemon & Extension Bridge</h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-white">Local Target Workspace Directory</label>
-              <input
-                type="text"
-                value={formData.localPath}
-                onChange={(e) => handleInputChange('localPath', e.target.value)}
-                className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-white">Daemon Port (WebSocket Bridge)</label>
-              <input
-                type="number"
-                value={formData.extensionPort}
-                onChange={(e) => handleInputChange('extensionPort', Number(e.target.value))}
-                className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono"
-              />
-            </div>
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-white">Daemon Port (WebSocket Bridge)</label>
+            <input
+              type="number"
+              value={formData.extensionPort}
+              onChange={(e) => handleInputChange('extensionPort', Number(e.target.value))}
+              className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono"
+            />
           </div>
         </div>
 
-        {/* Section 3: Automation & AI Toggles */}
+        {/* Section 3: Automation Preferences */}
         <div className="glass-panel rounded-2xl p-5 space-y-4">
           <div className="flex items-center space-x-2 border-b border-white/10 pb-3">
-            <Sparkles className="w-4 h-4 text-violet-400" />
-            <h3 className="text-sm font-bold text-white">Automation & AI Preferences</h3>
+            <Globe className="w-4 h-4 text-cyan-400" />
+            <h3 className="text-sm font-bold text-white">Automation Preferences</h3>
           </div>
 
           <div className="space-y-3">
@@ -195,19 +182,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="checkbox"
                 checked={formData.autoReadme}
                 onChange={(e) => handleInputChange('autoReadme', e.target.checked)}
-                className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
-              />
-            </div>
-
-            <div className="flex items-center justify-between p-3.5 bg-slate-950/70 rounded-xl border border-white/10">
-              <div>
-                <span className="text-xs font-bold text-white">Generate AI Code Explanations</span>
-                <p className="text-[11px] text-slate-400">Automatically run Gemini AST code analysis upon sync</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={formData.autoAiExplanation}
-                onChange={(e) => handleInputChange('autoAiExplanation', e.target.checked)}
                 className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
               />
             </div>

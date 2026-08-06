@@ -2,7 +2,7 @@ export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
 export type SyncStatus = 'synced' | 'pending' | 'syncing' | 'failed';
 
-export type Language = 'python' | 'cpp' | 'typescript' | 'rust' | 'java' | 'go' | 'sql';
+export type Language = 'Python3' | 'C++' | 'TypeScript' | 'JavaScript' | 'Java' | 'Go' | 'Rust' | 'SQL' | string;
 
 export interface Problem {
   id: number;
@@ -17,7 +17,6 @@ export interface Problem {
   language: Language;
   code: string;
   readmeContent: string;
-  aiExplanation: string;
   submissionTime: string;
   gitStatus: SyncStatus;
   gitCommitHash?: string;
@@ -72,17 +71,14 @@ export type ActiveTab =
   | 'repository'
   | 'queue'
   | 'statistics'
-  | 'ai-insights'
   | 'settings';
 
 export interface UserSettings {
   repoName: string;
-  localPath: string;
   branch: string;
   githubToken: string;
   autoPush: boolean;
   autoReadme: boolean;
-  autoAiExplanation: boolean;
   commitTemplate: string;
   theme: 'dark' | 'light' | 'system';
   extensionConnected: boolean;

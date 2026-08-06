@@ -5,33 +5,39 @@ import {
   RefreshCw, 
   Settings, 
   ChevronDown, 
-  Sparkles, 
   Layers,
   Code2,
   ExternalLink
 } from 'lucide-react';
 import type { UserSettings, ActiveTab } from '../types';
+import type { GitHubUserProfile } from '../services/github';
 
 interface NavbarProps {
   settings: UserSettings;
   activeTab: ActiveTab;
+  userProfile?: GitHubUserProfile | null;
   onNavigate: (tab: ActiveTab) => void;
   isSyncing: boolean;
   onTriggerSync: () => void;
+  onToggleAutoSync?: () => void;
   showEmptyState: boolean;
   onToggleEmptyState: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   settings,
+  userProfile,
   onNavigate,
   isSyncing,
   onTriggerSync,
+  onToggleAutoSync,
   showEmptyState,
   onToggleEmptyState,
 }) => {
   const [showRepoDropdown, setShowRepoDropdown] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+
+  const username = userProfile?.login || settings.repoName.split('/')[0] || 'JAYMITHRAN';
 
   return (
     <header className="h-14 glass-nav px-4 flex items-center justify-between shrink-0 z-30 select-none border-b border-white/10">
@@ -113,6 +119,22 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Middle/Right Controls */}
       <div className="flex items-center space-x-3">
+        {/* Auto Sync Mode Toggle Button */}
+        {onToggleAutoSync && (
+          <button
+            onClick={onToggleAutoSync}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold border backdrop-blur-md transition-all flex items-center space-x-1.5 ${
+              settings.autoPush
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 glow-emerald'
+                : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+            }`}
+            title="Toggle Auto Sync mode"
+          >
+            <span className={`w-2 h-2 rounded-full ${settings.autoPush ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+            <span>{settings.autoPush ? 'Auto Sync: ON' : 'Manual Sync Mode'}</span>
+          </button>
+        )}
+
         {/* Empty State Toggle Demo Button */}
         <button
           onClick={onToggleEmptyState}
@@ -165,17 +187,25 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setShowProfileMenu(!showProfileMenu)}
             className="flex items-center space-x-2 p-1 rounded-xl hover:bg-slate-800/50 transition-colors"
           >
-            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-600 flex items-center justify-center font-black text-xs text-white shadow-md glow-cyan">
-              AD
-            </div>
+            {userProfile?.avatarUrl ? (
+              <img 
+                src={userProfile.avatarUrl} 
+                alt={username} 
+                className="w-7 h-7 rounded-full border border-cyan-500/40 object-cover glow-cyan" 
+              />
+            ) : (
+              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-600 flex items-center justify-center font-black text-xs text-white shadow-md glow-cyan">
+                {username.substring(0, 2).toUpperCase()}
+              </div>
+            )}
             <ChevronDown className="w-3 h-3 text-slate-400" />
           </button>
 
           {showProfileMenu && (
             <div className="absolute top-full right-0 mt-2 w-56 bg-slate-900/85 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
               <div className="px-3 py-2 border-b border-white/10 mb-1">
-                <p className="text-xs font-bold text-white">Alex Developer</p>
-                <p className="text-[11px] text-slate-400 font-mono">alex@dev.io</p>
+                <p className="text-xs font-bold text-white">{username}</p>
+                <p className="text-[11px] text-slate-400 font-mono">github.com/{username}</p>
               </div>
               <button 
                 onClick={() => {
@@ -186,16 +216,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <Settings className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Application Settings</span>
-              </button>
-              <button 
-                onClick={() => {
-                  onNavigate('ai-insights');
-                  setShowProfileMenu(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-indigo-500/20 text-xs text-slate-200 hover:text-white flex items-center space-x-2"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-violet-400" />
-                <span>AI Insights Engine</span>
               </button>
             </div>
           )}
