@@ -64,8 +64,6 @@ export class DevelopmentStorageService {
 
       // Stream payload directly to Web Dashboard Daemon Server
       await this.syncToDaemon(jsonString);
-
-      await this.downloadJson(mvpPayload.problem.titleSlug || 'unknown-problem', jsonString);
     } catch (err) {
       this.logger.warn('Non-fatal error in DevelopmentStorageService payload handling', err);
     }
@@ -147,42 +145,9 @@ export class DevelopmentStorageService {
     this.logger.info(`JSON payload logged for problem slug: ${payload.problem.titleSlug || 'unknown'}`);
   }
 
-  private async downloadJson(problemSlug: string, jsonString: string): Promise<void> {
-    const filename = `LeetSync-Payloads/leetsync-${problemSlug}.json`;
-    this.logger.info(`Initiating automatic download for ${filename}...`);
-
-    try {
-      if (typeof chrome !== 'undefined' && chrome.downloads?.download) {
-        const blob = new Blob([jsonString], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-
-        await chrome.downloads.download({
-          url,
-          filename,
-          saveAs: false,
-        });
-        this.logger.info(`Chrome Downloads API triggered successfully for ${filename}`);
-        return;
-      }
-    } catch (err) {
-      this.logger.warn('Chrome Downloads API failed or unavailable. Falling back to Blob URL trigger.', err);
-    }
-
-    // Fallback to DOM Blob URL download trigger
-    try {
-      const blob = new Blob([jsonString], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      this.logger.info(`Fallback Blob URL download triggered for ${filename}`);
-    } catch (err) {
-      this.logger.warn(`Failed to trigger fallback Blob download for ${filename}`, err);
-    }
+  private async downloadJson(_problemSlug: string, _jsonString: string): Promise<void> {
+    // Local disk download disabled - Direct GitHub Push enabled
+    return;
   }
 }
 

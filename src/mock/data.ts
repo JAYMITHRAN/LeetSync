@@ -4,6 +4,7 @@ export const INITIAL_SETTINGS: UserSettings = {
   repoName: 'JAYMITHRAN/LeetCode',
   branch: 'main',
   githubToken: '',
+  leetcodeUsername: 'JAYMITHRAN',
   autoPush: false,
   autoReadme: true,
   commitTemplate: 'feat(leetcode): solve #{id} - {title} [{difficulty}]',

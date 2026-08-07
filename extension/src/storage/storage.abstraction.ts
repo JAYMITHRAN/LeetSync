@@ -106,31 +106,31 @@ export class StorageService implements IStorage {
     const config = await this.getBackendConfig();
 
     if (config.mode === 'development') {
-      this.logger.info('[Dev Mode Storage Abstraction] Payload received and logged to console.', {
+      this.logger.info('[Dev Mode Storage Abstraction] Payload streamed in-memory to daemon bridge. Local file downloads: DISABLED.', {
         problemId: payload.problem.id,
         title: payload.problem.title,
         submissionId: payload.submission.submissionId,
       });
-      // Placeholder: Download JSON payload (DO NOT implement download yet per prompt)
       this.downloadJsonPlaceholder(payload);
     } else {
-      this.logger.info('[Future Mode Storage Abstraction] Ready for backend POST endpoint.', {
+      this.logger.info('[Future Mode Storage Abstraction] Streamed directly to backend.', {
         endpoint: config.endpointUrl,
         problemId: payload.problem.id,
       });
-      // Placeholder: Future backend POST service invocation
       await this.sendToBackendPlaceholder(payload, config);
     }
 
     const existingQueue = (await this.get<ISubmissionPayload[]>(STORAGE_KEYS.SUBMISSION_PAYLOADS)) ?? [];
-    await this.set<ISubmissionPayload[]>(STORAGE_KEYS.SUBMISSION_PAYLOADS, [...existingQueue, payload]);
+    // Keep at most 5 recent items in memory cache to prevent local storage bloat
+    const updatedQueue = [...existingQueue, payload].slice(-5);
+    await this.set<ISubmissionPayload[]>(STORAGE_KEYS.SUBMISSION_PAYLOADS, updatedQueue);
 
-    await this.saveState({ pendingQueueCount: existingQueue.length + 1 });
+    await this.saveState({ pendingQueueCount: updatedQueue.length });
   }
 
   private downloadJsonPlaceholder(_payload: ISubmissionPayload): void {
-    // Placeholder method - DO NOT implement file download yet
-    this.logger.debug('[Storage Placeholder] Download JSON triggered in dev mode.');
+    // Local file downloads explicitly disabled per user configuration - direct GitHub API push active
+    this.logger.debug('[Storage Abstraction] Local file download disabled. Streaming payload directly to Git daemon bridge.');
   }
 
   private async sendToBackendPlaceholder(

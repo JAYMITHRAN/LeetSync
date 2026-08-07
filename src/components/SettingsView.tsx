@@ -107,7 +107,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-white">Target Repository Name</label>
                 <input
@@ -129,6 +129,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <option value="master" className="bg-slate-900 text-white">master</option>
                   <option value="dev" className="bg-slate-900 text-white">dev</option>
                 </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-white">LeetCode Profile Username</label>
+                <input
+                  type="text"
+                  value={formData.leetcodeUsername || ''}
+                  onChange={(e) => handleInputChange('leetcodeUsername', e.target.value)}
+                  placeholder="e.g. JAYMITHRAN"
+                  className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono"
+                />
               </div>
             </div>
           </div>

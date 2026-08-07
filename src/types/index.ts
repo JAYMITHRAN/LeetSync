@@ -68,7 +68,7 @@ export type ActiveTab =
   | 'dashboard'
   | 'solutions'
   | 'solution-detail'
-  | 'repository'
+  | 'leetcode-repo'
   | 'queue'
   | 'statistics'
   | 'settings';
@@ -77,6 +77,7 @@ export interface UserSettings {
   repoName: string;
   branch: string;
   githubToken: string;
+  leetcodeUsername?: string;
   autoPush: boolean;
   autoReadme: boolean;
   commitTemplate: string;

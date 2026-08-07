@@ -173,12 +173,25 @@ export class LeetCodeExtractor {
     try {
       const langEl = queryFirstElement(LEETCODE_SELECTORS.languageBtn);
       if (langEl && langEl.textContent) {
-        return langEl.textContent.trim();
+        const text = langEl.textContent.trim();
+        if (text) return text;
       }
     } catch (err) {
       this.logger.warn('Failed to extract language', err);
     }
-    return 'cpp';
+    
+    // Auto-detect from code if selector missing
+    const code = this.extractSourceCode();
+    if (code.includes('def ') || code.includes('self,') || code.includes('import ') || code.includes('List[')) {
+      return 'Python3';
+    }
+    if (code.includes('#include') || code.includes('public:') || code.includes('vector<')) {
+      return 'C++';
+    }
+    if (code.includes('public class Solution')) {
+      return 'Java';
+    }
+    return 'Python3';
   }
 
   private extractRuntime(parent: ParentNode): string {
@@ -219,19 +232,33 @@ export class LeetCodeExtractor {
 
   private extractSourceCode(): string {
     try {
+      let rawCode = '';
+
+      // 1. Try Monaco Editor line-by-line DOM elements
       const monacoLines = queryAllElements(LEETCODE_SELECTORS.monacoEditorLines);
       if (monacoLines.length > 0) {
-        return monacoLines.map((line) => line.textContent || '').join('\n');
+        rawCode = monacoLines.map((line) => line.textContent || '').join('\n');
+      } else {
+        // 2. Fallback to textarea
+        const textArea = queryFirstElement(LEETCODE_SELECTORS.codeTextArea) as HTMLTextAreaElement | null;
+        if (textArea && textArea.value) {
+          rawCode = textArea.value;
+        }
       }
 
-      const textArea = queryFirstElement(LEETCODE_SELECTORS.codeTextArea) as HTMLTextAreaElement | null;
-      if (textArea && textArea.value) {
-        return textArea.value;
+      if (rawCode && rawCode.trim()) {
+        return this.cleanCodeString(rawCode);
       }
     } catch (err) {
-      this.logger.warn('Failed to extract source code', err);
+      this.logger.warn('Failed to extract source code from DOM', err);
     }
-    return '// Source code captured by LeetSync';
+    return '# Source code captured by LeetSync';
+  }
+
+  private cleanCodeString(code: string): string {
+    if (!code) return '';
+    // Replace non-breaking spaces with standard spaces & normalize CRLF
+    return code.replace(/\u00a0/g, ' ').replace(/\r\n/g, '\n').trim();
   }
 }
 

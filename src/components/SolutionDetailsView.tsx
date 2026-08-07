@@ -10,7 +10,8 @@ import {
   Code2, 
   Tag, 
   Copy, 
-  Check
+  Check,
+  Trash2
 } from 'lucide-react';
 import type { Problem, Difficulty } from '../types';
 import { getLanguageExtension, cleanCodeString, formatLanguageName } from '../services/github';
@@ -19,12 +20,14 @@ interface SolutionDetailsViewProps {
   problem: Problem;
   onBack: () => void;
   onPushAgain: (problemId: number) => void;
+  onDeleteProblem?: (problemId: number) => void;
 }
 
 export const SolutionDetailsView: React.FC<SolutionDetailsViewProps> = ({
   problem,
   onBack,
   onPushAgain,
+  onDeleteProblem,
 }) => {
   const [activeTab, setActiveTab] = useState<'solution' | 'readme'>('solution');
   const [isPushing, setIsPushing] = useState(false);
@@ -93,6 +96,20 @@ export const SolutionDetailsView: React.FC<SolutionDetailsViewProps> = ({
             {copied ? <Check className="w-3.5 h-3.5 text-cyan-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied!' : 'Copy Code'}</span>
           </button>
+          {onDeleteProblem && (
+            <button
+              onClick={() => {
+                if (confirm(`Remove solution #${problem.id} (${problem.title}) from workspace?`)) {
+                  onDeleteProblem(problem.id);
+                  onBack();
+                }
+              }}
+              className="px-3 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-xs text-rose-300 flex items-center space-x-1.5 transition-colors backdrop-blur-md"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete</span>
+            </button>
+          )}
         </div>
       </div>
 

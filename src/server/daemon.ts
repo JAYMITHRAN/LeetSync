@@ -38,7 +38,7 @@ const sseClients: Set<http.ServerResponse> = new Set();
 const server = http.createServer((req, res) => {
   // Set CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
@@ -48,6 +48,23 @@ const server = http.createServer((req, res) => {
   }
 
   const url = req.url || '';
+
+  // Delete payload history item endpoint
+  if ((req.method === 'DELETE' || req.method === 'POST') && url.startsWith('/api/payloads/delete')) {
+    const parsedUrl = new URL(url, `http://localhost:${PORT}`);
+    const deleteId = parseInt(parsedUrl.searchParams.get('id') || '0', 10);
+    if (deleteId > 0) {
+      for (let i = payloadHistory.length - 1; i >= 0; i--) {
+        if (payloadHistory[i].problem?.id === deleteId) {
+          payloadHistory.splice(i, 1);
+        }
+      }
+      console.log(`[LeetSync Daemon] Deleted Problem #${deleteId} from daemon payload history.`);
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true, deletedId: deleteId }));
+    return;
+  }
 
   // SSE Stream endpoint for React Dashboard
   if (req.method === 'GET' && url === '/api/events') {

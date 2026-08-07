@@ -125,26 +125,33 @@ export const StatisticsView: React.FC<StatisticsViewProps> = ({ problems, github
 
         {/* Heatmap Grid */}
         <div className="overflow-x-auto pt-2">
-          <div className="grid grid-rows-7 grid-flow-col gap-1 min-w-[700px]">
+          <div 
+            className="min-w-[700px]"
+            style={{ display: 'grid', gridTemplateRows: 'repeat(7, minmax(0, 1fr))', gridAutoFlow: 'column', gap: '0.25rem' }}
+          >
             {Array.from({ length: 364 }).map((_, i) => {
-              const d = new Date();
-              d.setDate(d.getDate() - (363 - i));
-              const dateStr = d.toISOString().split('T')[0];
+              const targetDate = new Date();
+              targetDate.setDate(targetDate.getDate() - (363 - i));
+              const year = targetDate.getFullYear();
+              const month = String(targetDate.getMonth() + 1).padStart(2, '0');
+              const day = String(targetDate.getDate()).padStart(2, '0');
+              const dateStr = `${year}-${month}-${day}`;
+
               const count = githubActivity[dateStr] || 0;
-              const heat = count >= 4 ? 4 : count >= 3 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0;
+              const heat = count >= 6 ? 4 : count >= 3 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0;
 
               const heatClasses = [
-                'bg-slate-950/60 border border-white/5',
-                'bg-indigo-950/60 border border-indigo-800/40',
-                'bg-indigo-700/80',
-                'bg-cyan-500',
-                'bg-cyan-400 glow-cyan'
+                'bg-slate-950/70 border border-white/5',
+                'bg-emerald-900/90 border border-emerald-500/30 glow-emerald',
+                'bg-emerald-600 border border-emerald-400 glow-emerald',
+                'bg-emerald-400 border border-emerald-300 glow-emerald',
+                'bg-cyan-300 border border-cyan-200 glow-cyan font-bold'
               ];
               return (
                 <div
                   key={i}
                   className={`w-3 h-3 rounded-sm ${heatClasses[heat]} transition-transform hover:scale-150 cursor-pointer`}
-                  title={`${dateStr}: ${count} GitHub activities`}
+                  title={`${dateStr}: ${count} GitHub commits / activities`}
                 />
               );
             })}
@@ -192,31 +199,31 @@ export const StatisticsView: React.FC<StatisticsViewProps> = ({ problems, github
           <div className="space-y-4 pt-2">
             <div>
               <div className="flex justify-between text-xs font-bold mb-1">
-                <span className="text-emerald-300">Easy (140)</span>
-                <span className="text-slate-400">45%</span>
+                <span className="text-emerald-300">Easy ({easyCount})</span>
+                <span className="text-slate-400">{easyPct}%</span>
               </div>
               <div className="w-full bg-slate-950/70 h-2.5 rounded-full overflow-hidden border border-white/5">
-                <div className="bg-emerald-500 h-full w-[45%] glow-emerald" />
+                <div style={{ width: `${easyPct}%` }} className="bg-emerald-500 h-full glow-emerald" />
               </div>
             </div>
 
             <div>
               <div className="flex justify-between text-xs font-bold mb-1">
-                <span className="text-amber-400">Medium (132)</span>
-                <span className="text-slate-400">42%</span>
+                <span className="text-amber-400">Medium ({mediumCount})</span>
+                <span className="text-slate-400">{mediumPct}%</span>
               </div>
               <div className="w-full bg-slate-950/70 h-2.5 rounded-full overflow-hidden border border-white/5">
-                <div className="bg-amber-500 h-full w-[42%]" />
+                <div style={{ width: `${mediumPct}%` }} className="bg-amber-500 h-full" />
               </div>
             </div>
 
             <div>
               <div className="flex justify-between text-xs font-bold mb-1">
-                <span className="text-rose-400">Hard (40)</span>
-                <span className="text-slate-400">13%</span>
+                <span className="text-rose-400">Hard ({hardCount})</span>
+                <span className="text-slate-400">{hardPct}%</span>
               </div>
               <div className="w-full bg-slate-950/70 h-2.5 rounded-full overflow-hidden border border-white/5">
-                <div className="bg-rose-500 h-full w-[13%] glow-rose" />
+                <div style={{ width: `${hardPct}%` }} className="bg-rose-500 h-full glow-rose" />
               </div>
             </div>
           </div>

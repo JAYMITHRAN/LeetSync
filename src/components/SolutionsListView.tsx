@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { Search, Code2, ChevronRight } from 'lucide-react';
+import { Search, Code2, ChevronRight, Trash2 } from 'lucide-react';
 import type { Problem, Difficulty } from '../types';
 
 interface SolutionsListViewProps {
   problems: Problem[];
   onSelectProblem: (problem: Problem) => void;
+  onDeleteProblem?: (problemId: number) => void;
 }
 
 export const SolutionsListView: React.FC<SolutionsListViewProps> = ({
   problems,
   onSelectProblem,
+  onDeleteProblem,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
@@ -106,10 +108,12 @@ export const SolutionsListView: React.FC<SolutionsListViewProps> = ({
         {filteredProblems.map((problem) => (
           <div
             key={problem.id}
-            onClick={() => onSelectProblem(problem)}
-            className="glass-panel glass-panel-hover rounded-2xl p-4 space-y-3 cursor-pointer group flex flex-col justify-between"
+            className="glass-panel glass-panel-hover rounded-2xl p-4 space-y-3 cursor-pointer group flex flex-col justify-between relative"
           >
-            <div className="space-y-2">
+            <div 
+              onClick={() => onSelectProblem(problem)}
+              className="space-y-2"
+            >
               <div className="flex items-center justify-between">
                 <span className="font-mono text-slate-400 text-xs font-bold">#{problem.id}</span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getDifficultyBadge(problem.difficulty)}`}>
@@ -117,7 +121,7 @@ export const SolutionsListView: React.FC<SolutionsListViewProps> = ({
                 </span>
               </div>
 
-              <h3 className="text-sm font-bold text-white group-hover:text-cyan-300 transition-colors">
+              <h3 className="text-sm font-bold text-white group-hover:text-cyan-300 transition-colors pr-6">
                 {problem.title}
               </h3>
 
@@ -135,9 +139,30 @@ export const SolutionsListView: React.FC<SolutionsListViewProps> = ({
               <span className="font-mono text-cyan-300 uppercase bg-slate-950/70 px-2.5 py-0.5 rounded-lg border border-white/10 font-semibold">
                 {problem.language}
               </span>
-              <div className="flex items-center space-x-1 text-cyan-400 font-bold group-hover:translate-x-1 transition-transform">
-                <span>View Details</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+
+              <div className="flex items-center space-x-2">
+                {onDeleteProblem && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (confirm(`Remove solution #${problem.id} (${problem.title}) from workspace?`)) {
+                        onDeleteProblem(problem.id);
+                      }
+                    }}
+                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/30 text-rose-400 hover:text-rose-200 border border-rose-500/20 transition-colors"
+                    title="Delete solution from list"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                <div 
+                  onClick={() => onSelectProblem(problem)}
+                  className="flex items-center space-x-1 text-cyan-400 font-bold group-hover:translate-x-1 transition-transform"
+                >
+                  <span>View</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </div>
               </div>
             </div>
           </div>

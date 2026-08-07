@@ -71,9 +71,11 @@ export const LEETCODE_SELECTORS: Readonly<ILeetCodeSelectors> = {
     'span[class*="lang"]',
   ],
   monacoEditorLines: [
-    '.monaco-editor .view-lines',
-    '.view-lines',
-    'div[class*="CodeMirror-code"]',
+    '.monaco-editor .view-line',
+    'div.view-line',
+    '.view-lines .view-line',
+    'div[class*="view-line"]',
+    'div.CodeMirror-line',
   ],
   codeTextArea: [
     '.monaco-editor textarea',

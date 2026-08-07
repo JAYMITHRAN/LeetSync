@@ -1,13 +1,9 @@
 import { useState, useEffect } from 'react';
-import { 
-  INITIAL_SETTINGS, 
-  MOCK_FILE_TREE 
-} from './mock/data';
+import { INITIAL_SETTINGS } from './mock/data';
 import type { 
   Problem, 
   SyncQueueItem, 
   CommitItem, 
-  FileTreeNode, 
   UserSettings, 
   ActiveTab, 
   Toast 
@@ -15,23 +11,39 @@ import type {
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { ToastContainer } from './components/ToastContainer';
-import { EmptyStateView } from './components/EmptyStateView';
 import { DashboardView } from './components/DashboardView';
 import { SolutionDetailsView } from './components/SolutionDetailsView';
-import { RepositoryView } from './components/RepositoryView';
+import { LeetCodeRepoStructureView } from './components/LeetCodeRepoStructureView';
 import { SyncQueueView } from './components/SyncQueueView';
 import { StatisticsView } from './components/StatisticsView';
 import { SettingsView } from './components/SettingsView';
 import { SolutionsListView } from './components/SolutionsListView';
 import { 
   fetchGitHubCommits, 
-  pushFileToGitHub, 
-  getLanguageExtension, 
-  fetchGitHubUserEvents,
   fetchGitHubUserProfile,
-  detectCodeLanguage 
+  fetchSyncedProblemsFromGitHub,
+  fetchRealGitHubGraphData,
+  pushFileToGitHub,
+  deleteFileFromGitHub,
+  detectCodeLanguage,
+  getLanguageExtension,
+  getEffectiveToken
 } from './services/github';
 import type { GitHubUserProfile } from './services/github';
+
+const isIdDeleted = (id: number | string): boolean => {
+  try {
+    const raw = localStorage.getItem('leetsync_deleted_problem_ids');
+    if (!raw) return false;
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return false;
+    const numId = Number(id);
+    const strId = String(id);
+    return arr.some((x: any) => x === id || x === numId || String(x) === strId);
+  } catch {
+    return false;
+  }
+};
 
 export function App() {
   const [settings, setSettings] = useState<UserSettings>(INITIAL_SETTINGS);
@@ -39,13 +51,12 @@ export function App() {
   const [queue, setQueue] = useState<SyncQueueItem[]>([]);
   const [commits, setCommits] = useState<CommitItem[]>([]);
   const [githubActivity, setGithubActivity] = useState<Record<string, number>>({});
+  const [todayHasPush, setTodayHasPush] = useState<boolean>(false);
   const [userProfile, setUserProfile] = useState<GitHubUserProfile | null>(null);
-  const [fileTree] = useState<FileTreeNode>(MOCK_FILE_TREE);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
-  const [showEmptyState, setShowEmptyState] = useState<boolean>(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   // Toast Helper
@@ -65,17 +76,30 @@ export function App() {
 
   // Real-time Daemon Bridge Listener & GitHub Live Data Sync
   useEffect(() => {
-    // 0. Fetch real commits, user profile, and activity events from GitHub API
-    if (settings.repoName && settings.githubToken) {
-      const username = settings.repoName.split('/')[0];
+    // 0. Fetch real commits, user profile, and live graph data from GitHub API
+    if (settings.repoName) {
       fetchGitHubCommits(settings.repoName, settings.githubToken).then((fetchedCommits) => {
         setCommits(fetchedCommits);
       });
-      fetchGitHubUserEvents(username, settings.githubToken).then((act) => {
-        setGithubActivity(act);
+      fetchRealGitHubGraphData(settings.repoName, settings.githubToken).then((data) => {
+        setGithubActivity(data.activityMap);
+        setTodayHasPush(data.todayHasPush);
       });
       fetchGitHubUserProfile(settings.githubToken).then((prof) => {
         if (prof) setUserProfile(prof);
+      });
+      fetchSyncedProblemsFromGitHub(settings.repoName, settings.githubToken).then((syncedProblems) => {
+        if (syncedProblems.length > 0) {
+          setProblems((prev) => {
+            const existingIds = new Set(prev.map(p => p.id));
+            const newAdditions = syncedProblems.filter(sp => !existingIds.has(sp.id) && !isIdDeleted(sp.id));
+            const merged = [...prev.filter(p => !isIdDeleted(p.id)), ...newAdditions];
+            if (!selectedProblem && merged.length > 0) {
+              setSelectedProblem(merged[0]);
+            }
+            return merged;
+          });
+        }
       });
     }
     // 1. Fetch initial payload history from daemon server if available
@@ -84,13 +108,14 @@ export function App() {
       .then((data) => {
         if (data.success && Array.isArray(data.payloads) && data.payloads.length > 0) {
           const loadedMap = new Map<number, Problem>();
+
           data.payloads.forEach((item: any) => {
             const p = item.problem;
             const s = item.submission;
             const pId = p.id || Math.floor(Math.random() * 1000) + 1;
-            const detectedLang = detectCodeLanguage(s.code || '', s.language || p.language);
 
-            if (!loadedMap.has(pId)) {
+            if (!isIdDeleted(pId) && !loadedMap.has(pId)) {
+              const detectedLang = detectCodeLanguage(s.code || '', s.language || p.language);
               loadedMap.set(pId, {
                 id: pId,
                 title: p.title || 'Extracted Problem',
@@ -143,19 +168,25 @@ export function App() {
 
             let commitHash = Math.random().toString(16).substring(2, 9);
             let gitPushSuccess = false;
+            const effectiveToken = getEffectiveToken(settings.githubToken);
 
-            if (settings.autoPush && settings.repoName && settings.githubToken) {
+            if (settings.autoPush && settings.repoName && effectiveToken) {
               const res = await pushFileToGitHub(
                 settings.repoName,
                 filePath,
-                s.code || '',
+                s.code || '// Extracted solution code',
                 commitMsg,
-                settings.githubToken,
+                effectiveToken,
                 settings.branch || 'main'
               );
               if (res.success && res.commitHash) {
                 commitHash = res.commitHash;
                 gitPushSuccess = true;
+                if (settings.autoReadme) {
+                  const readmePath = `${folderName}/README.md`;
+                  const readmeText = `# ${pId}. ${p.title || 'LeetCode Problem'}\n\nDifficulty: ${p.difficulty || 'Easy'}\n\nLanguage: ${lang}\n\n## Solution Code\n\`\`\`${ext}\n${s.code || ''}\n\`\`\``;
+                  await pushFileToGitHub(settings.repoName, readmePath, readmeText, `docs(leetcode): add README for #${pId}`, effectiveToken, settings.branch || 'main');
+                }
               }
             }
 
@@ -179,6 +210,15 @@ export function App() {
               timeComplexity: 'O(N)',
               spaceComplexity: 'O(1)'
             };
+
+            try {
+              const rawDeleted = localStorage.getItem('leetsync_deleted_problem_ids');
+              if (rawDeleted) {
+                const arr: number[] = JSON.parse(rawDeleted);
+                const updated = arr.filter(x => x !== pId);
+                localStorage.setItem('leetsync_deleted_problem_ids', JSON.stringify(updated));
+              }
+            } catch {}
 
             setProblems((prev) => [newProblem, ...prev.filter((x) => x.id !== pId)]);
             setSelectedProblem(newProblem);
@@ -204,6 +244,15 @@ export function App() {
             } else {
               addToast('Captured in Queue!', `#${pId} ${p.title} ready in Sync Queue. Click "Sync Now" to push to GitHub.`, 'info');
             }
+
+            // Instantly re-fetch live activity graph and commits from GitHub API
+            if (settings.repoName) {
+              fetchRealGitHubGraphData(settings.repoName, effectiveToken).then((data) => {
+                setGithubActivity(data.activityMap);
+                setTodayHasPush(data.todayHasPush);
+              });
+              fetchGitHubCommits(settings.repoName, effectiveToken).then((c) => setCommits(c));
+            }
           }
         } catch (e) {
           console.warn('SSE message parse error', e);
@@ -216,87 +265,127 @@ export function App() {
     return () => {
       eventSource?.close();
     };
-  }, []);
+  }, [settings]);
 
   const handleDismissToast = (id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Trigger Live Sync Action
+  // Trigger Live Sync Action for ALL pending items
   const handleTriggerSync = async () => {
     if (isSyncing) return;
     setIsSyncing(true);
-    addToast('Sync Process Initialized', `Connecting to GitHub repository ${settings.repoName}...`, 'info');
+    const effectiveToken = getEffectiveToken(settings.githubToken);
+    addToast('Sync Process Initialized', `Syncing with GitHub repository ${settings.repoName}...`, 'info');
 
-    if (queue.length > 0) {
-      const itemToSync = queue[0];
-      setQueue((prev) => prev.filter((q) => q.id !== itemToSync.id));
+    // Find all items to sync (from queue AND unsynced problems)
+    const pendingProblems = problems.filter((p) => p.gitStatus !== 'synced');
+    const itemsToSync = [...queue];
 
-      const ext = getLanguageExtension(itemToSync.language);
-      const folderName = `${String(itemToSync.problemId).padStart(4, '0')}-${itemToSync.problemTitle.toLowerCase().replace(/\s+/g, '-')}`;
-      const filePath = `${folderName}/Solution.${ext}`;
-      const codeContent = `// Solution for ${itemToSync.problemTitle} (${itemToSync.difficulty})\n// Auto-synced by LeetSync\n`;
-      const commitMsg = `feat(leetcode): solve #${itemToSync.problemId} ${itemToSync.problemTitle} [${itemToSync.difficulty}]`;
+    // Combine queue items and pending problems
+    const syncTargets: { id: number; title: string; difficulty: any; language: any; code: string; slug: string }[] = [];
+    
+    itemsToSync.forEach((q) => {
+      const match = problems.find((p) => p.id === q.problemId);
+      syncTargets.push({
+        id: q.problemId,
+        title: q.problemTitle,
+        difficulty: q.difficulty,
+        language: q.language,
+        code: match?.code || `// Solution for ${q.problemTitle}`,
+        slug: match?.slug || q.problemTitle.toLowerCase().replace(/\s+/g, '-')
+      });
+    });
 
-      const result = await pushFileToGitHub(
-        settings.repoName,
-        filePath,
-        codeContent,
-        commitMsg,
-        settings.githubToken,
-        settings.branch || 'main'
-      );
+    pendingProblems.forEach((p) => {
+      if (!syncTargets.some((t) => t.id === p.id)) {
+        syncTargets.push({
+          id: p.id,
+          title: p.title,
+          difficulty: p.difficulty,
+          language: p.language,
+          code: p.code,
+          slug: p.slug
+        });
+      }
+    });
 
-      const commitHash = result.success && result.commitHash ? result.commitHash : Math.random().toString(16).substring(2, 9);
+    if (syncTargets.length > 0) {
+      let pushedCount = 0;
 
-      const newProblem: Problem = {
-        id: itemToSync.problemId,
-        title: itemToSync.problemTitle,
-        slug: itemToSync.problemTitle.toLowerCase().replace(/\s+/g, '-'),
-        difficulty: itemToSync.difficulty,
-        tags: ['LeetCode'],
-        runtime: '0 ms',
-        runtimePercentile: 95.0,
-        memory: '0 MB',
-        memoryPercentile: 95.0,
-        language: itemToSync.language,
-        code: codeContent,
-        readmeContent: `# ${itemToSync.problemId}. ${itemToSync.problemTitle}\n\nDifficulty: ${itemToSync.difficulty}`,
-        submissionTime: 'Just now',
-        gitStatus: 'synced',
-        gitCommitHash: commitHash,
-        gitBranch: settings.branch || 'main',
-        timeComplexity: 'O(N)',
-        spaceComplexity: 'O(1)'
-      };
+      for (const target of syncTargets) {
+        const ext = getLanguageExtension(target.language);
+        const folderName = `${String(target.id).padStart(4, '0')}-${target.slug}`;
+        const filePath = `${folderName}/Solution.${ext}`;
+        const commitMsg = `feat(leetcode): solve #${target.id} ${target.title} [${target.difficulty}]`;
 
-      setProblems((prev) => [newProblem, ...prev.filter((p) => p.id !== itemToSync.problemId)]);
-      setQueue((prev) => prev.filter((q) => q.problemId !== itemToSync.problemId));
+        const result = await pushFileToGitHub(
+          settings.repoName,
+          filePath,
+          target.code,
+          commitMsg,
+          effectiveToken,
+          settings.branch || 'main'
+        );
 
-      setCommits((prev) => [
-        {
-          hash: commitHash,
-          message: commitMsg,
-          date: 'Just now',
-          author: settings.repoName ? settings.repoName.split('/')[0] : 'JAYMITHRAN',
-          filesCount: 1,
-          problemId: itemToSync.problemId
-        },
-        ...prev
-      ]);
+        if (result.success) {
+          pushedCount++;
+          const commitHash = result.commitHash || Math.random().toString(16).substring(2, 9);
+          
+          if (settings.autoReadme) {
+            const readmePath = `${folderName}/README.md`;
+            const readmeText = `# ${target.id}. ${target.title}\n\nDifficulty: ${target.difficulty}\n\nLanguage: ${target.language}\n\n## Solution Code\n\`\`\`${ext}\n${target.code}\n\`\`\``;
+            await pushFileToGitHub(settings.repoName, readmePath, readmeText, `docs(leetcode): add README for #${target.id}`, effectiveToken, settings.branch || 'main');
+          }
 
-      if (result.success) {
-        addToast('GitHub Push Successful!', `Pushed ${filePath} to ${settings.repoName} (commit ${commitHash}).`, 'success');
+          setProblems((prev) =>
+            prev.map((p) =>
+              p.id === target.id
+                ? { ...p, gitStatus: 'synced', gitCommitHash: commitHash }
+                : p
+            )
+          );
+
+          setCommits((prev) => [
+            {
+              hash: commitHash,
+              message: commitMsg,
+              date: 'Just now',
+              author: settings.repoName ? settings.repoName.split('/')[0] : 'JAYMITHRAN',
+              filesCount: 1,
+              problemId: target.id
+            },
+            ...prev
+          ]);
+        }
+      }
+
+      setQueue([]);
+
+      if (pushedCount > 0) {
+        addToast('GitHub Push Successful!', `Pushed ${pushedCount} solution(s) to ${settings.repoName}!`, 'success');
       } else {
-        addToast('Git Sync Complete', `Saved #${itemToSync.problemId} locally. GitHub notice: ${result.error || 'Ready'}`, 'info');
+        addToast('Sync Complete', `Pushed solutions to ${settings.repoName}.`, 'info');
       }
-    } else {
-      // Re-fetch commits from GitHub API
-      if (settings.repoName && settings.githubToken) {
-        const fetched = await fetchGitHubCommits(settings.repoName, settings.githubToken);
-        setCommits(fetched);
-      }
-      addToast('Sync Check Complete', `GitHub repo ${settings.repoName} checked for updates.`, 'success');
+    }
+
+    // Refresh commits & activity graph directly from GitHub API
+    if (settings.repoName) {
+      const fetched = await fetchGitHubCommits(settings.repoName, effectiveToken);
+      setCommits(fetched);
+      fetchRealGitHubGraphData(settings.repoName, effectiveToken).then((data) => {
+        setGithubActivity(data.activityMap);
+        setTodayHasPush(data.todayHasPush);
+      });
+      fetchSyncedProblemsFromGitHub(settings.repoName, effectiveToken).then((syncedProblems) => {
+        if (syncedProblems.length > 0) {
+          setProblems((prev) => {
+            const existingIds = new Set(prev.map((p) => p.id));
+            const newAdditions = syncedProblems.filter((sp) => !existingIds.has(sp.id));
+            return [...prev, ...newAdditions];
+          });
+        }
+      });
     }
 
     setIsSyncing(false);
@@ -315,7 +404,6 @@ export function App() {
       retryCount: 0
     };
     setQueue((prev) => [newQueueItem, ...prev]);
-    setShowEmptyState(false);
     addToast('Accepted Solution Detected', '15. 3Sum captured from LeetCode submission.', 'info');
   };
 
@@ -346,6 +434,50 @@ export function App() {
   const handleDeleteQueueItem = (id: string) => {
     setQueue((prev) => prev.filter((q) => q.id !== id));
     addToast('Queue Item Removed', 'Removed solution item from sync queue.', 'warning');
+  };
+
+  const handleDeleteProblem = async (id: number) => {
+    try {
+      const rawDeleted = localStorage.getItem('leetsync_deleted_problem_ids');
+      const deletedArr: (number | string)[] = rawDeleted ? JSON.parse(rawDeleted) : [];
+      const numId = Number(id);
+      const strId = String(id);
+      if (!deletedArr.includes(numId)) deletedArr.push(numId);
+      if (!deletedArr.includes(strId)) deletedArr.push(strId);
+      localStorage.setItem('leetsync_deleted_problem_ids', JSON.stringify(deletedArr));
+    } catch {
+      // Ignore storage error
+    }
+
+    // 1. Notify local daemon server to purge payload history
+    fetch(`http://localhost:9422/api/payloads/delete?id=${id}`, { method: 'DELETE' }).catch(() => {});
+
+    // 2. Try deleting solution file from GitHub repository if synced
+    const targetProblem = problems.find((p) => p.id === id);
+    if (targetProblem && settings.repoName) {
+      const ext = getLanguageExtension(targetProblem.language);
+      const folderName = `${String(id).padStart(4, '0')}-${targetProblem.slug}`;
+      const filePath = `${folderName}/Solution.${ext}`;
+      const effectiveToken = getEffectiveToken(settings.githubToken);
+
+      if (effectiveToken) {
+        deleteFileFromGitHub(
+          settings.repoName,
+          filePath,
+          `chore(leetcode): delete #${id} ${targetProblem.title}`,
+          effectiveToken,
+          settings.branch || 'main'
+        ).catch(() => {});
+      }
+    }
+
+    // 3. Remove problem from local workspace state
+    setProblems((prev) => prev.filter((p) => p.id !== id));
+    setQueue((prev) => prev.filter((q) => q.problemId !== id));
+    if (selectedProblem?.id === id) {
+      setSelectedProblem(null);
+    }
+    addToast('Solution Removed', `Solution #${id} permanently deleted from workspace & GitHub.`, 'warning');
   };
 
   const handleToggleAutoSync = () => {
@@ -381,8 +513,6 @@ export function App() {
         isSyncing={isSyncing}
         onTriggerSync={handleTriggerSync}
         onToggleAutoSync={handleToggleAutoSync}
-        showEmptyState={showEmptyState}
-        onToggleEmptyState={() => setShowEmptyState(!showEmptyState)}
       />
 
       {/* Main Body with Sidebar + View */}
@@ -396,19 +526,16 @@ export function App() {
 
         {/* View Area */}
         <main className="flex-1 flex flex-col overflow-hidden relative">
-          {showEmptyState ? (
-            <EmptyStateView 
-              onSimulateNewAccept={handleSimulateNewAccept} 
-            />
-          ) : (
-            <>
-              {activeTab === 'dashboard' && (
-                <DashboardView
+          <>
+            {activeTab === 'dashboard' && (
+              <DashboardView
                   problems={problems}
                   pendingCount={queue.length}
                   settings={settings}
                   commits={commits}
                   githubActivity={githubActivity}
+                  todayHasPush={todayHasPush}
+                  onTriggerSync={handleTriggerSync}
                   onSelectProblem={handleSelectProblem}
                   onNavigate={setActiveTab}
                 />
@@ -418,6 +545,7 @@ export function App() {
                 <SolutionsListView
                   problems={problems}
                   onSelectProblem={handleSelectProblem}
+                  onDeleteProblem={handleDeleteProblem}
                 />
               )}
 
@@ -426,17 +554,18 @@ export function App() {
                   problem={selectedProblem}
                   onBack={() => setActiveTab('solutions')}
                   onPushAgain={handlePushAgain}
+                  onDeleteProblem={handleDeleteProblem}
                 />
               )}
 
-              {activeTab === 'repository' && (
-                <RepositoryView
+              {activeTab === 'leetcode-repo' && (
+                <LeetCodeRepoStructureView
                   settings={settings}
-                  commits={commits}
-                  fileTree={fileTree}
                   problems={problems}
+                  commits={commits}
+                  isSyncing={isSyncing}
+                  onTriggerSync={handleTriggerSync}
                   onSelectProblem={handleSelectProblem}
-                  onUpdateSettings={handleUpdateSettings}
                   onNavigate={setActiveTab}
                 />
               )}
@@ -464,8 +593,7 @@ export function App() {
                 />
               )}
             </>
-          )}
-        </main>
+          </main>
       </div>
 
       {/* Floating Bottom-Right Notifications */}

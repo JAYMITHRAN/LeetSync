@@ -16,6 +16,8 @@ interface DashboardViewProps {
   settings?: UserSettings;
   commits?: CommitItem[];
   githubActivity?: Record<string, number>;
+  todayHasPush?: boolean;
+  onTriggerSync?: () => void;
   onSelectProblem: (problem: Problem) => void;
   onNavigate: (tab: ActiveTab) => void;
 }
@@ -26,15 +28,55 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   settings,
   commits = [],
   githubActivity = {},
+  todayHasPush = false,
+  onTriggerSync,
   onSelectProblem,
   onNavigate,
 }) => {
-  const todaySolvedCount = problems.filter(p => {
-    const st = (p && p.submissionTime) ? p.submissionTime : '';
-    return st === 'Just now' || st.toLowerCase().includes('today');
-  }).length;
+  const todayDate = new Date();
+  const todayDateStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
 
-  const currentStreakDays = problems.length > 0 ? 1 : 0;
+  const todaySolvedCount = Math.max(
+    problems.filter(p => {
+      if (!p.submissionTime) return false;
+      const st = p.submissionTime.toLowerCase();
+      if (st === 'just now' || st.includes('today') || st === 'recently') return true;
+      return p.submissionTime.startsWith(todayDateStr);
+    }).length,
+    githubActivity[todayDateStr] || (todayHasPush ? 1 : 0)
+  );
+
+  // Contiguous Daily Streak Calculation walking backwards from today
+  let streak = 0;
+  const walkDate = new Date();
+  for (let i = 0; i < 365; i++) {
+    const y = walkDate.getFullYear();
+    const m = String(walkDate.getMonth() + 1).padStart(2, '0');
+    const d = String(walkDate.getDate()).padStart(2, '0');
+    const dStr = `${y}-${m}-${d}`;
+
+    const hasGit = Boolean(githubActivity && (githubActivity[dStr] || 0) > 0);
+    const hasProb = problems.some(p => {
+      if (!p.submissionTime) return false;
+      const st = p.submissionTime.toLowerCase();
+      if (i === 0 && (st === 'just now' || st.includes('today') || st === 'recently')) return true;
+      return p.submissionTime.startsWith(dStr);
+    });
+
+    if (hasGit || hasProb) {
+      streak++;
+      walkDate.setDate(walkDate.getDate() - 1);
+    } else {
+      if (i === 0) {
+        // Today hasn't recorded a push yet - check if yesterday maintained the streak
+        walkDate.setDate(walkDate.getDate() - 1);
+        continue;
+      }
+      break;
+    }
+  }
+
+  const currentStreakDays = streak > 0 ? streak : (problems.length > 0 ? 1 : 0);
   const totalCommitsCount = commits.length || problems.filter(p => p.gitStatus === 'synced').length;
 
   // Difficulty counts
@@ -49,16 +91,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Dynamic Weekly dataset mapping actual submission throughput to day of week
   const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const todayIndex = (new Date().getDay() + 6) % 7; // Mon=0 ... Sun=6
-  const todayDayName = daysOfWeek[todayIndex];
+  const now = new Date();
+  const todayIndex = (now.getDay() + 6) % 7; // Mon=0 ... Sun=6
 
-  const dayCounts: Record<string, number> = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
-  dayCounts[todayDayName] = problems.length;
+  const weeklyData = daysOfWeek.map((day, idx) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (todayIndex - idx));
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const dateNum = String(d.getDate()).padStart(2, '0');
+    const dateStr = `${year}-${month}-${dateNum}`;
 
-  const weeklyData = daysOfWeek.map((day) => ({
-    day,
-    count: dayCounts[day] || 0
-  }));
+    let count = (githubActivity && githubActivity[dateStr]) ? githubActivity[dateStr] : 0;
+
+    if (problems.length > 0) {
+      const matched = problems.filter(p => {
+        if (!p.submissionTime) return false;
+        if (p.submissionTime === dateStr) return true;
+        if (dateStr === todayDateStr && (p.submissionTime === 'Just now' || p.submissionTime.includes('today') || p.submissionTime === 'Recently')) return true;
+        return p.submissionTime.startsWith(dateStr);
+      });
+      count = Math.max(count, matched.length);
+    }
+
+    return { day, count, dateStr };
+  });
+
+  const totalWeeklyCount = weeklyData.reduce((sum, item) => sum + item.count, 0);
   const maxWeeklyCount = Math.max(...weeklyData.map(d => d.count), 1);
 
   // Dynamic Language Breakdown
@@ -109,6 +168,40 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span>Detailed Stats</span>
           </button>
         </div>
+      </div>
+
+      {/* GitHub Account Streak Consistency Status Banner */}
+      <div className={`glass-panel p-4 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border ${
+        todayHasPush 
+          ? 'border-emerald-500/40 bg-emerald-950/20' 
+          : 'border-amber-500/40 bg-amber-950/20'
+      }`}>
+        <div className="flex items-center space-x-3">
+          <div className={`p-2.5 rounded-xl font-bold text-sm ${
+            todayHasPush ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 glow-emerald' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          }`}>
+            {todayHasPush ? '🟢 Account Active Today' : '⚠️ No GitHub Activity Today'}
+          </div>
+          <div>
+            <h3 className="text-xs font-bold text-white flex items-center space-x-2">
+              <span>GitHub Account Streak Tracking ({settings?.repoName?.split('/')[0] || 'JAYMITHRAN'})</span>
+            </h3>
+            <p className="text-[11px] text-slate-300 mt-0.5">
+              {todayHasPush 
+                ? 'Your GitHub account has activity recorded for today across your repositories. Your GitHub contribution streak is active!' 
+                : 'No GitHub activity detected today across your GitHub profile! Push your captured LeetCode solution now to maintain your GitHub contribution green streak.'}
+            </p>
+          </div>
+        </div>
+
+        {!todayHasPush && onTriggerSync && (
+          <button
+            onClick={onTriggerSync}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-lg hover:scale-105 transition-all shrink-0 active:scale-95 glow-cyan"
+          >
+            Sync Now to GitHub
+          </button>
+        )}
       </div>
 
       {/* 5 KPI Cards */}
@@ -190,7 +283,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Card 5: Repository Status */}
         <div 
-          onClick={() => onNavigate('repository')}
+          onClick={() => onNavigate('leetcode-repo')}
           className="glass-panel glass-panel-hover rounded-2xl p-4 space-y-3 relative overflow-hidden group cursor-pointer"
         >
           <div className="flex items-center justify-between">
@@ -221,7 +314,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <p className="text-[11px] text-slate-400">Daily accepted solution throughput</p>
             </div>
             <span className="text-xs font-mono font-bold text-cyan-300 bg-cyan-500/20 px-2.5 py-0.5 rounded-full border border-cyan-500/30 glow-cyan">
-              {problems.length} total
+              {totalWeeklyCount} total
             </span>
           </div>
 
@@ -312,26 +405,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="text-xs text-emerald-400 font-bold font-mono">Live API Connected</span>
           </div>
 
-          <div className="grid grid-cols-16 gap-1.5 pt-2">
+          <div 
+            className="pt-2" 
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(16, minmax(0, 1fr))', gap: '0.375rem' }}
+          >
             {Array.from({ length: 96 }).map((_, i) => {
-              const d = new Date();
-              d.setDate(d.getDate() - (95 - i));
-              const dateStr = d.toISOString().split('T')[0];
+              const targetDate = new Date();
+              targetDate.setDate(targetDate.getDate() - (95 - i));
+              const year = targetDate.getFullYear();
+              const month = String(targetDate.getMonth() + 1).padStart(2, '0');
+              const day = String(targetDate.getDate()).padStart(2, '0');
+              const dateStr = `${year}-${month}-${day}`;
+
               const count = githubActivity[dateStr] || 0;
-              const heat = count >= 4 ? 4 : count >= 3 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0;
+              const heat = count >= 6 ? 4 : count >= 3 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0;
               
               const heatColors = [
-                'bg-slate-950/60 border border-white/5',
-                'bg-indigo-950/60 border border-indigo-800/40',
-                'bg-indigo-700/80',
-                'bg-cyan-500',
-                'bg-cyan-400 glow-cyan'
+                'bg-slate-950/70 border border-white/5',
+                'bg-emerald-900/90 border border-emerald-500/30 glow-emerald',
+                'bg-emerald-600 border border-emerald-400 glow-emerald',
+                'bg-emerald-400 border border-emerald-300 glow-emerald',
+                'bg-cyan-300 border border-cyan-200 glow-cyan font-bold'
               ];
               return (
                 <div
                   key={i}
-                  className={`w-full aspect-square rounded-sm ${heatColors[heat]} transition-transform hover:scale-125 cursor-pointer`}
-                  title={`${dateStr}: ${count} GitHub activities`}
+                  className={`w-full aspect-square rounded-sm ${heatColors[heat]} transition-transform hover:scale-150 cursor-pointer`}
+                  title={`${dateStr}: ${count} GitHub commits / activities`}
                 />
               );
             })}
@@ -340,11 +440,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center justify-between text-[10px] text-slate-400 pt-2 border-t border-white/10">
             <span>Less</span>
             <div className="flex items-center space-x-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-slate-950 border border-white/10" />
-              <span className="w-2.5 h-2.5 rounded-sm bg-indigo-950" />
-              <span className="w-2.5 h-2.5 rounded-sm bg-indigo-700" />
-              <span className="w-2.5 h-2.5 rounded-sm bg-cyan-500" />
-              <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400 glow-cyan" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-slate-950 border border-white/10" title="0 commits" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-900 border border-emerald-500/30" title="1 commit" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" title="2-3 commits" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" title="4-5 commits" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-cyan-300 glow-cyan" title="6+ commits" />
             </div>
             <span>More</span>
           </div>
