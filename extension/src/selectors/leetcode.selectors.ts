@@ -120,6 +120,7 @@ export function queryAllElements(
       }
     }
   } catch {
+    console.log("Failured services")
     // Suppress selector syntax errors silently
   }
   return [];
